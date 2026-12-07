@@ -11,3 +11,10 @@
 ## Ignorar archivos de usuario
 *.user
 *.suo
+## Backups / temporales (no subir)
+*.bak
+*.bak_*
+*.tmp
+error-run.txt
+diagnostico.txt
+tree.txt

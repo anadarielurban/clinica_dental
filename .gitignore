@@ -1,23 +1,31 @@
-﻿# === .NET / WPF ===
-bin/
-obj/
-*.user
-*.suo
-*.DotSettings.user
+﻿# Build results
+[Bb]in/
+[Oo]bj/
 
-# === Visual Studio ===
+# Visual Studio
 .vs/
 
-# === Base de datos local ===
+# Publicación
+publish/
+
+# Bases de datos locales
 *.db
 *.db-shm
 *.db-wal
-*.sqlite
 
-# === Respaldos personales ===
+# Backups
 *.bak
-*.bak.*
+*.bak_*
 
-_backup_*
+# Archivos de usuario
+*.user
+*.suo
 
-publish/
+# Logs y temporales
+*.log
+error-run.txt
+diagnostico.txt
+tree.txt
+
+# Backups locales
+_backup_*/
