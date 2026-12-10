@@ -1,314 +1,164 @@
 ﻿using System;
-using System.Text.RegularExpressions;
+using System.Linq;
 using System.Windows;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using DentalClinicWPF.Data;
-using DentalClinicWPF.Models;
 using DentalClinicWPF.ViewModels.Base;
+using CommunityToolkit.Mvvm.Input;
+
+using PatientModel = DentalClinicWPF.Models.Patient;
 
 namespace DentalClinicWPF.ViewModels.Patient
 {
-    public class EditPatientViewModel : BaseViewModel
+    public partial class EditPatientViewModel : BaseViewModel
     {
         private readonly DentalClinicContext _context;
-        private readonly Action<string, BaseViewModel> _openTabAction;
+        public PatientModel Patient { get; set; }
 
-        // Obiekt oryginalny (z bazy) – będziemy go aktualizować w Save().
-        public Models.Patient EditingPatient { get; }
-
-        // Pola do bindowania – identyczne jak w AddPatientViewModel.
         private string _firstName;
         public string FirstName
         {
             get => _firstName;
-            set
-            {
-                if (SetProperty(ref _firstName, value))
-                {
-                    ValidateProperty(nameof(FirstName));
-                    NotifySaveCommand();
-                }
-            }
+            set { _firstName = value; OnPropertyChanged(nameof(FirstName)); }
         }
 
         private string _lastName;
         public string LastName
         {
             get => _lastName;
-            set
-            {
-                if (SetProperty(ref _lastName, value))
-                {
-                    ValidateProperty(nameof(LastName));
-                    NotifySaveCommand();
-                }
-            }
+            set { _lastName = value; OnPropertyChanged(nameof(LastName)); }
         }
 
         private DateTime _dateOfBirth;
         public DateTime DateOfBirth
         {
             get => _dateOfBirth;
-            set
-            {
-                if (SetProperty(ref _dateOfBirth, value))
-                {
-                    ValidateProperty(nameof(DateOfBirth));
-                    NotifySaveCommand();
-                }
-            }
+            set { _dateOfBirth = value; OnPropertyChanged(nameof(DateOfBirth)); }
         }
 
         private string _gender;
         public string Gender
         {
             get => _gender;
-            set
-            {
-                if (SetProperty(ref _gender, value))
-                {
-                    ValidateProperty(nameof(Gender));
-                    NotifySaveCommand();
-                }
-            }
+            set { _gender = value; OnPropertyChanged(nameof(Gender)); }
         }
 
         private string _phoneNumber;
         public string PhoneNumber
         {
             get => _phoneNumber;
-            set
-            {
-                if (SetProperty(ref _phoneNumber, value))
-                {
-                    ValidateProperty(nameof(PhoneNumber));
-                    NotifySaveCommand();
-                }
-            }
+            set { _phoneNumber = value; OnPropertyChanged(nameof(PhoneNumber)); }
         }
 
         private string _email;
         public string Email
         {
             get => _email;
-            set
-            {
-                if (SetProperty(ref _email, value))
-                {
-                    ValidateProperty(nameof(Email));
-                    NotifySaveCommand();
-                }
-            }
+            set { _email = value; OnPropertyChanged(nameof(Email)); }
         }
 
         private string _address;
         public string Address
         {
             get => _address;
-            set
-            {
-                if (SetProperty(ref _address, value))
-                {
-                    ValidateProperty(nameof(Address));
-                    NotifySaveCommand();
-                }
-            }
+            set { _address = value; OnPropertyChanged(nameof(Address)); }
         }
 
-        // Komendy
-        public ICommand SaveCommand { get; }
-        public ICommand CancelCommand { get; }
-        public ICommand DeleteCommand { get; }
-
-        public EditPatientViewModel(
-            DentalClinicContext context, 
-            Models.Patient patient, 
-            Action<string, BaseViewModel> openTabAction)
+        public EditPatientViewModel(DentalClinicContext context, PatientModel patient)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _openTabAction = openTabAction; 
+            _context = context;
+            Patient = patient;
 
-            // Zapamiętujemy obiekt, który potem aktualizujemy w bazie
-            EditingPatient = patient;
-
-            // Wczytujemy dane z pacjenta do lokalnych pól (po to, żeby je walidować tak samo jak w Add)
-            _firstName = patient.FirstName;
-            _lastName = patient.LastName;
-            _dateOfBirth = patient.DateOfBirth;
-            _gender = patient.Gender;
-            _phoneNumber = patient.PhoneNumber;
-            _email = patient.Email;
-            _address = patient.Address;
-
-            // Inicjalizacja RelayCommand
-            SaveCommand = new RelayCommand(Save, CanSave);
-            CancelCommand = new RelayCommand(Cancel);
-            DeleteCommand = new RelayCommand(Delete);
+            // Cargar los datos a los campos
+            FirstName = patient.FirstName;
+            LastName = patient.LastName;
+            DateOfBirth = patient.DateOfBirth;
+            PhoneNumber = patient.PhoneNumber;
+            Email = patient.Email;
+            Address = patient.Address;
+            
+            // Manejo del género para que se muestre correctamente en el ComboBox
+            if (patient.Gender == "Female" || patient.Gender == "Femenino") Gender = "Femenino";
+            else if (patient.Gender == "Male" || patient.Gender == "Masculino") Gender = "Masculino";
+            else Gender = "Femenino";
         }
 
-        private void Cancel()
-        {
-            CloseWindow(false);
-        }
-
-        private void Delete()
-        {
-            try
-            {
-                _context.Patient.Remove(EditingPatient);
-                _context.SaveChanges();
-
-                MessageBox.Show("¡Paciente eliminado correctamente!",
-                                "Éxito",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
-
-                CloseWindow(false);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al eliminar el paciente: {ex.Message}",
-                                "Error",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Error);
-            }
-        }
-
+        [RelayCommand]
         private void Save()
         {
-            if (!CanSave())
+            if (string.IsNullOrWhiteSpace(FirstName) || string.IsNullOrWhiteSpace(LastName))
             {
-                MessageBox.Show("Corrige los errores de validación antes de guardar.",
-                                "Error de Validación",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Warning);
+                MessageBox.Show("El Nombre y el Apellido son obligatorios.", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             try
             {
-                // Przepisujemy z ViewModelu do obiektu pacjenta
-                EditingPatient.FirstName = FirstName;
-                EditingPatient.LastName = LastName;
-                EditingPatient.DateOfBirth = DateOfBirth;
-                EditingPatient.Gender = Gender;
-                EditingPatient.PhoneNumber = PhoneNumber;
-                EditingPatient.Email = Email;
-                EditingPatient.Address = Address;
+                using (var ctx = new DentalClinicContext())
+                {
+                    var p = ctx.Patient.FirstOrDefault(x => x.PatientID == Patient.PatientID);
+                    if (p != null)
+                    {
+                        p.FirstName = FirstName;
+                        p.LastName = LastName;
+                        p.DateOfBirth = DateOfBirth;
+                        p.PhoneNumber = PhoneNumber;
+                        p.Email = Email;
+                        p.Address = Address;
+                        
+                        // Traducción a inglés si es necesario para tu base de datos
+                        p.Gender = Gender == "Femenino" ? "Female" : (Gender == "Masculino" ? "Male" : "Other");
 
-                // Aktualizujemy w bazie
-                _context.Patient.Update(EditingPatient);
-                _context.SaveChanges();
+                        ctx.SaveChanges();
+                    }
+                }
 
-                MessageBox.Show("¡Paciente actualizado correctamente!",
-                                "Éxito",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Information);
-
-                CloseWindow(true);
+                MessageBox.Show("¡Paciente actualizado correctamente!", "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
+                CloseWindow();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al guardar el paciente: {ex.Message}",
-                                "Error",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Error);
+                MessageBox.Show("Error al guardar: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        // Metoda decydująca, czy przycisk Save jest aktywny
-        private bool CanSave()
+        [RelayCommand]
+        private void Delete()
         {
-            return !HasErrors
-                   && !string.IsNullOrWhiteSpace(FirstName)
-                   && !string.IsNullOrWhiteSpace(LastName)
-                   && CalculateAge(DateOfBirth) >= 18
-                   && Regex.IsMatch(PhoneNumber, @"^[\d\s\+\-\(\)]{7,}$")
-                   && !string.IsNullOrWhiteSpace(Email)
-                   && Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-                   && ValidateAddress(Address);
-        }
-
-        protected override void ValidateProperty(string propertyName)
-        {
-            // Najpierw czyścimy stare błędy (zawsze, gdy wywoływana jest walidacja)
-            base.ValidateProperty(propertyName);
-
-            switch (propertyName)
+            var result = MessageBox.Show("¿Estás seguro de que deseas eliminar este paciente? Se borrarán sus datos relacionados.", 
+                                         "Confirmar Eliminación", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            
+            if (result == MessageBoxResult.Yes)
             {
-                case nameof(FirstName):
-                    if (string.IsNullOrWhiteSpace(FirstName))
-                        AddError(propertyName, "El nombre es obligatorio.");
-                    else if (!char.IsUpper(FirstName[0]))
-                        AddError(propertyName, "El nombre debe comenzar con mayúscula.");
-                    break;
-
-                case nameof(LastName):
-                    if (string.IsNullOrWhiteSpace(LastName))
-                        AddError(propertyName, "El apellido es obligatorio.");
-                    else if (!char.IsUpper(LastName[0]))
-                        AddError(propertyName, "El apellido debe comenzar con mayúscula.");
-                    break;
-
-                case nameof(PhoneNumber):
-                    if (string.IsNullOrWhiteSpace(PhoneNumber))
-                        AddError(propertyName, "El teléfono es obligatorio.");
-                    else if (!Regex.IsMatch(PhoneNumber, @"^[\d\s\+\-\(\)]{7,}$"))
-                        AddError(propertyName, "El teléfono debe contener al menos 7 dígitos. Se permiten espacios, +, -, (, ).");
-                    break;
-
-                case nameof(Email):
-                    if (!string.IsNullOrWhiteSpace(Email) 
-                        && !Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
-                    {
-                        AddError(propertyName, "Correo electrónico inválido.");
-                    }
-                    break;
-
-                case nameof(DateOfBirth):
-                    if (CalculateAge(DateOfBirth) < 18)
-                        AddError(propertyName, "El paciente debe tener al menos 18 años.");
-                    break;
-
-                case nameof(Address):
-                    if (!ValidateAddress(Address))
-                        AddError(propertyName, "La dirección es obligatoria.");
-                    break;
-            }
-        }
-
-        private bool ValidateAddress(string address)
-        {
-            // np. "00-000 Warszawa, ul. Przykładowa 10"
-            return !string.IsNullOrWhiteSpace(address);
-        }
-
-        private int CalculateAge(DateTime birthDate)
-        {
-            var today = DateTime.Today;
-            int age = today.Year - birthDate.Year;
-            if (birthDate.Date > today.AddYears(-age)) age--;
-            return age;
-        }
-
-        private void NotifySaveCommand()
-        {
-            // Zmusza RelayCommand, aby ponownie wywołać CanExecute
-            ((RelayCommand)SaveCommand).NotifyCanExecuteChanged();
-        }
-
-        private void CloseWindow(bool dialogResult)
-        {
-            foreach (Window window in Application.Current.Windows)
-            {
-                if (window.DataContext == this)
+                try
                 {
-                    window.DialogResult = dialogResult;
-                    window.Close();
-                    break;
+                    using (var ctx = new DentalClinicContext())
+                    {
+                        var p = ctx.Patient.FirstOrDefault(x => x.PatientID == Patient.PatientID);
+                        if (p != null)
+                        {
+                            ctx.Patient.Remove(p);
+                            ctx.SaveChanges();
+                        }
+                    }
+                    MessageBox.Show("Paciente eliminado correctamente.", "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
+                    CloseWindow();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al eliminar: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
+        }
+
+        [RelayCommand]
+        private void Cancel()
+        {
+            CloseWindow();
+        }
+
+        private void CloseWindow()
+        {
+            Application.Current.Windows.OfType<Window>().SingleOrDefault(w => w.DataContext == this)?.Close();
         }
     }
 }

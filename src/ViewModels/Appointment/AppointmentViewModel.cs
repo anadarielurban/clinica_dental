@@ -428,7 +428,7 @@ namespace DentalClinicWPF.ViewModels.Appointment
             if (phone.Length == 10) phone = "52" + phone;
 
             string fecha = appt.AppointmentDate.ToString("dd/MM/yyyy HH:mm");
-            string mensaje = $"Hola {appt.Patient.FirstName}, te recordamos tu cita en Clínica Dental el {fecha}. ¡Te esperamos!";
+            string mensaje = $"Hola {appt.Patient.FirstName}, te recordamos tu cita en Clínica Dental Nexup el {fecha}. ¡Te esperamos!";
             string url = $"https://wa.me/{phone}?text={System.Uri.EscapeDataString(mensaje)}";
 
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }

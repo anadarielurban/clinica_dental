@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/> <!-- Fila para paginación -->
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
@@ -27,7 +27,6 @@
                 <TextBlock Text="Gestión de citas" FontSize="13" Foreground="{StaticResource Brush.TextSecondary}" Margin="0,4,0,0"/>
             </StackPanel>
 
-            <!-- SOLO BOTÓN AGREGAR (Se quitó Exportar) -->
             <Button Grid.Column="1" Command="{Binding AddAppointmentCommand}"
                     Style="{StaticResource Modern.Button.Primary}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
@@ -37,7 +36,7 @@
             </Button>
         </Grid>
 
-        <!-- TOOLBAR (Búsqueda y Toggle de Vista) -->
+        <!-- TOOLBAR -->
         <Border Grid.Row="1" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,16">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -46,8 +45,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 
-                <Border Grid.Column="0" Background="{StaticResource Brush.Background}" CornerRadius="8" Height="38"
-                        BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" Margin="0,0,16,0">
+                <Border Grid.Column="0" Background="{StaticResource Brush.Background}" CornerRadius="8" Height="38" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1" Margin="0,0,16,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -55,9 +53,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{StaticResource Brush.TextMuted}" VerticalAlignment="Center" Margin="12,0,8,0"/>
-                        <TextBox Style="{StaticResource FormTextBoxStyle}" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                                 Background="Transparent" BorderThickness="0" FontSize="13" Foreground="{StaticResource Brush.TextPrimary}"
-                                 VerticalContentAlignment="Center" ToolTip="Buscar por paciente, dentista o tratamiento"/>
+                        <TextBox Style="{StaticResource FormTextBoxStyle}" Grid.Column="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" FontSize="13" Foreground="{StaticResource Brush.TextPrimary}" VerticalContentAlignment="Center" ToolTip="Buscar por paciente, dentista o tratamiento"/>
                     </Grid>
                 </Border>
 
@@ -106,8 +102,7 @@
         </Border>
 
         <!-- VISTA SEMANAL -->
-        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,16"
-                Visibility="{Binding IsWeeklyView, Converter={StaticResource BoolToVisibilityConverter}}">
+        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,16" Visibility="{Binding IsWeeklyView, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel>
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions>
@@ -179,8 +174,7 @@
         </Border>
 
         <!-- VISTA MENSUAL -->
-        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,16"
-                Visibility="{Binding IsMonthlyView, Converter={StaticResource BoolToVisibilityConverter}}">
+        <Border Grid.Row="2" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,16" Visibility="{Binding IsMonthlyView, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel>
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions>
@@ -207,7 +201,6 @@
                     <TextBlock Text="DOM" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextMuted}"/>
                 </UniformGrid>
 
-                <!-- CALENDARIO MENSUAL -->
                 <ItemsControl ItemsSource="{Binding MonthDays}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -232,8 +225,6 @@
                                 </Border.Style>
                                 <StackPanel>
                                     <TextBlock Text="{Binding DayNumber}" FontWeight="Bold" Foreground="{StaticResource Brush.TextPrimary}" HorizontalAlignment="Right" Margin="0,0,0,4"/>
-                                    
-                                    <!-- Muestra hasta 2 citas con Nombre y Tratamiento -->
                                     <ItemsControl ItemsSource="{Binding DayAppointments}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -246,8 +237,6 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    
-                                    <!-- Texto de "más citas" -->
                                     <TextBlock Text="{Binding AppointmentCount, StringFormat='+{0} más'}" FontSize="9" Foreground="{StaticResource Brush.TextMuted}" HorizontalAlignment="Center" Margin="0,2,0,0">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
@@ -268,9 +257,10 @@
             </StackPanel>
         </Border>
 
-        <!-- TABLA DE CITAS -->
+        <!-- TABLA DE CITAS Y MENSAJE DE VACÍO -->
         <Border Grid.Row="3" Background="{StaticResource Brush.Surface}" CornerRadius="12" Padding="0" Margin="0,0,0,16">
             <Grid>
+                <!-- TABLA -->
                 <DataGrid ItemsSource="{Binding Appointments}" AutoGenerateColumns="False" SelectedItem="{Binding SelectedAppointment, Mode=TwoWay}" IsReadOnly="True" SelectionMode="Single" BorderThickness="0" Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="#F8FAFC" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Brush.Border}" RowHeight="44" Margin="8">
                     <DataGrid.ColumnHeaderStyle>
                         <Style TargetType="DataGridColumnHeader">
@@ -380,10 +370,12 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Appointments.Count, Converter={StaticResource ZeroToVisibleConverter}}">
-                    <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="48" Foreground="{StaticResource Brush.TextMuted}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Sin citas registradas para este día" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Brush.TextSecondary}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
-                    <TextBlock Text="Selecciona otro día o haz clic en Agregar Cita" FontSize="12" Foreground="{StaticResource Brush.TextMuted}" HorizontalAlignment="Center"/>
+                <!-- MENSAJE DE SIN CITAS (Se superpone a la tabla y solo aparece cuando no hay citas) -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" 
+                            Visibility="{Binding Appointments.Count, Converter={StaticResource ZeroToVisibleConverter}}">
+                    <TextBlock Text="📅" FontSize="48" HorizontalAlignment="Center" Foreground="#CCCCCC" Margin="0,0,0,15"/>
+                    <TextBlock Text="Sin citas registradas para este día" FontSize="18" FontWeight="Bold" Foreground="#666666" HorizontalAlignment="Center" />
+                    <TextBlock Text="Selecciona otro día o haz clic en Agregar Cita" FontSize="14" Foreground="#999999" Margin="0,5,0,0" HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </Border>

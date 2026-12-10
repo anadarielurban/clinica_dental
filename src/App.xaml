@@ -43,7 +43,9 @@
              xmlns:patientDetailViewModels="clr-namespace:DentalClinicWPF.ViewModels.Patient.PatientDetail"
              xmlns:pos="clr-namespace:DentalClinicWPF.ViewModels.Pos"
              xmlns:posView="clr-namespace:DentalClinicWPF.Views.Pos"
+             xmlns:controls="clr-namespace:DentalClinicWPF.Controls"
              StartupUri="MainWindow.xaml">
+    
     <Application.Resources>
         <ResourceDictionary>
             <!-- Merge Style Dictionaries -->
@@ -127,19 +129,15 @@
                 <room1:RoomView />
             </DataTemplate>
             
-            <!-- DataTemplate del Punto de Venta (NUEVO) -->
+            <!-- DataTemplate del Punto de Venta -->
             <DataTemplate DataType="{x:Type pos:PosViewModel}">
                 <posView:PosView />
             </DataTemplate>
             
-        
-        <!-- DataTemplate Corte de Caja -->
-        <DataTemplate DataType="{x:Type vmCorte:CorteCajaViewModel}">
-            <viewsCorte:CorteCajaView />
-        </DataTemplate>
+            <!-- DataTemplate Corte de Caja -->
+            <DataTemplate DataType="{x:Type vmCorte:CorteCajaViewModel}">
+                <viewsCorte:CorteCajaView />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
-
-
-

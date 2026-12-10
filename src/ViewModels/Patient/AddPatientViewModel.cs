@@ -1,15 +1,14 @@
 ﻿using System;
-using System.Text.RegularExpressions;
-using System.Windows;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
+using System.Linq;
 using DentalClinicWPF.Data;
-using DentalClinicWPF.Models;
 using DentalClinicWPF.ViewModels.Base;
+using CommunityToolkit.Mvvm.Input;
+
+using PatientModel = DentalClinicWPF.Models.Patient;
 
 namespace DentalClinicWPF.ViewModels.Patient
 {
-    public class AddPatientViewModel : BaseViewModel
+    public partial class AddPatientViewModel : BaseViewModel
     {
         private readonly DentalClinicContext _context;
 
@@ -17,229 +16,103 @@ namespace DentalClinicWPF.ViewModels.Patient
         public string FirstName
         {
             get => _firstName;
-            set
-            {
-                if (SetProperty(ref _firstName, value))
-                {
-                    ValidateProperty(nameof(FirstName));
-                    NotifySaveCommand();
-                }
-            }
+            set { _firstName = value; OnPropertyChanged(nameof(FirstName)); }
         }
 
         private string _lastName = string.Empty;
         public string LastName
         {
             get => _lastName;
-            set
-            {
-                if (SetProperty(ref _lastName, value))
-                {
-                    ValidateProperty(nameof(LastName));
-                    NotifySaveCommand();
-                }
-            }
+            set { _lastName = value; OnPropertyChanged(nameof(LastName)); }
         }
 
-        private DateTime _dateOfBirth = DateTime.Today.AddYears(-18);
+        private DateTime _dateOfBirth = DateTime.Today;
         public DateTime DateOfBirth
         {
             get => _dateOfBirth;
-            set
-            {
-                if (SetProperty(ref _dateOfBirth, value))
-                {
-                    ValidateProperty(nameof(DateOfBirth));
-                    NotifySaveCommand();
-                }
-            }
+            set { _dateOfBirth = value; OnPropertyChanged(nameof(DateOfBirth)); }
         }
 
-        private string _gender = "Male";
+        private string _gender = "Femenino";
         public string Gender
         {
             get => _gender;
-            set => SetProperty(ref _gender, value);
+            set { _gender = value; OnPropertyChanged(nameof(Gender)); }
         }
 
-        private string _phoneNumber = "+52";
+        private string _phoneNumber = string.Empty;
         public string PhoneNumber
         {
             get => _phoneNumber;
-            set
-            {
-                if (SetProperty(ref _phoneNumber, value))
-                {
-                    ValidateProperty(nameof(PhoneNumber));
-                    NotifySaveCommand();
-                }
-            }
+            set { _phoneNumber = value; OnPropertyChanged(nameof(PhoneNumber)); }
         }
 
         private string _email = string.Empty;
         public string Email
         {
             get => _email;
-            set
-            {
-                if (SetProperty(ref _email, value))
-                {
-                    ValidateProperty(nameof(Email));
-                    NotifySaveCommand();
-                }
-            }
+            set { _email = value; OnPropertyChanged(nameof(Email)); }
         }
 
         private string _address = string.Empty;
         public string Address
         {
             get => _address;
-            set
-            {
-                if (SetProperty(ref _address, value))
-                {
-                    ValidateProperty(nameof(Address));
-                    NotifySaveCommand();
-                }
-            }
+            set { _address = value; OnPropertyChanged(nameof(Address)); }
         }
-
-        public ICommand SaveCommand { get; }
-        public ICommand CancelCommand { get; }
 
         public AddPatientViewModel(DentalClinicContext context)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-
-            SaveCommand = new RelayCommand(Save, CanSave);
-            CancelCommand = new RelayCommand(Cancel);
+            _context = context;
         }
 
-        private bool CanSave()
-        {
-            return !HasErrors &&
-                   !string.IsNullOrWhiteSpace(FirstName) &&
-                   !string.IsNullOrWhiteSpace(LastName) &&
-                   CalculateAge(DateOfBirth) >= 18 &&
-                   Regex.IsMatch(PhoneNumber, @"^[\d\s\+\-\(\)]{7,}$") &&
-                   !string.IsNullOrWhiteSpace(Email) &&
-                   Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$") &&
-                   ValidateAddress(Address);
-        }
-
+        [RelayCommand]
         private void Save()
         {
-            if (!CanSave())
+            if (string.IsNullOrWhiteSpace(FirstName) || string.IsNullOrWhiteSpace(LastName))
             {
-                MessageBox.Show("Corrige los errores de validación antes de guardar.", "Error de Validación", MessageBoxButton.OK, MessageBoxImage.Warning);
+                System.Windows.MessageBox.Show("El Nombre y el Apellido son obligatorios.", "Aviso", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
 
             try
             {
-                var patient = new Models.Patient
+                using (var ctx = new DentalClinicContext())
                 {
-                    FirstName = FirstName,
-                    LastName = LastName,
-                    DateOfBirth = DateOfBirth,
-                    Gender = Gender,
-                    PhoneNumber = PhoneNumber,
-                    Email = Email,
-                    Address = Address
-                };
+                    // AQUÍ ESTÁ LA MAGIA: Traducimos al inglés si es necesario
+                    string generoParaBD = Gender;
+                    if (generoParaBD == "Femenino") generoParaBD = "Female";
+                    if (generoParaBD == "Masculino") generoParaBD = "Male";
+                    if (generoParaBD == "Otro") generoParaBD = "Other";
 
-                _context.Patient.Add(patient);
-                _context.SaveChanges();
+                    var nuevoPaciente = new PatientModel
+                    {
+                        FirstName = FirstName,
+                        LastName = LastName,
+                        DateOfBirth = DateOfBirth,
+                        Gender = generoParaBD, // Se guarda como "Female" o "Male"
+                        PhoneNumber = PhoneNumber ?? "",
+                        Email = Email ?? "",
+                        Address = Address ?? ""
+                    };
 
-                MessageBox.Show("¡Paciente agregado correctamente!", "Éxito", MessageBoxButton.OK, MessageBoxImage.Information);
-                CloseWindow(true);
+                    ctx.Patient.Add(nuevoPaciente);
+                    ctx.SaveChanges();
+                }
+
+                System.Windows.MessageBox.Show("¡Paciente guardado con éxito!", "Éxito", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                System.Windows.Application.Current.Windows.OfType<System.Windows.Window>().SingleOrDefault(w => w.DataContext == this)?.Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error al guardar el paciente: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                System.Windows.MessageBox.Show("Error al guardar: " + ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 
-        private void Cancel() => CloseWindow(false);
-
-        protected override void ValidateProperty(string propertyName)
+        [RelayCommand]
+        private void Cancel()
         {
-            base.ValidateProperty(propertyName);
-
-            switch (propertyName)
-            {
-                case nameof(FirstName):
-                    if (string.IsNullOrWhiteSpace(FirstName))
-                        AddError(propertyName, "El nombre es obligatorio.");
-                    else if (!StartsWithUppercase(FirstName))
-                        AddError(propertyName, "El nombre debe comenzar con mayúscula.");
-                    break;
-
-                case nameof(LastName):
-                    if (string.IsNullOrWhiteSpace(LastName))
-                        AddError(propertyName, "El apellido es obligatorio.");
-                    else if (!StartsWithUppercase(LastName))
-                        AddError(propertyName, "El apellido debe comenzar con mayúscula.");
-                    break;
-
-                case nameof(PhoneNumber):
-                    if (string.IsNullOrWhiteSpace(PhoneNumber))
-                        AddError(propertyName, "El teléfono es obligatorio.");
-                    else if (!Regex.IsMatch(PhoneNumber, @"^[\d\s\+\-\(\)]{7,}$"))
-                        AddError(propertyName, "El teléfono debe contener al menos 7 dígitos. Se permiten espacios, +, -, (, ).");
-                    break;
-
-                case nameof(Email):
-                    if (!string.IsNullOrWhiteSpace(Email) && !Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
-                        AddError(propertyName, "Correo electrónico inválido.");
-                    break;
-
-                case nameof(DateOfBirth):
-                    if (CalculateAge(DateOfBirth) < 18)
-                        AddError(propertyName, "El paciente debe tener al menos 18 años.");
-                    break;
-
-                case nameof(Address):
-                    if (!ValidateAddress(Address))
-                        AddError(propertyName, "La dirección es obligatoria.");
-                    break;
-            }
-        }
-
-        private bool ValidateAddress(string address)
-        {
-            return !string.IsNullOrWhiteSpace(address);
-        }
-
-        private bool StartsWithUppercase(string value)
-        {
-            return !string.IsNullOrEmpty(value) && char.IsUpper(value[0]);
-        }
-
-        private int CalculateAge(DateTime birthDate)
-        {
-            var today = DateTime.Today;
-            int age = today.Year - birthDate.Year;
-            if (birthDate.Date > today.AddYears(-age)) age--;
-            return age;
-        }
-
-        private void NotifySaveCommand()
-        {
-            ((RelayCommand)SaveCommand).NotifyCanExecuteChanged();
-        }
-
-        private void CloseWindow(bool dialogResult)
-        {
-            foreach (Window window in Application.Current.Windows)
-            {
-                if (window.DataContext == this)
-                {
-                    window.DialogResult = dialogResult;
-                    window.Close();
-                    break;
-                }
-            }
+            System.Windows.Application.Current.Windows.OfType<System.Windows.Window>().SingleOrDefault(w => w.DataContext == this)?.Close();
         }
     }
 }

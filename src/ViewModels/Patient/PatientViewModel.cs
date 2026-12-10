@@ -1,29 +1,26 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
+using System.Windows.Data;
 using CommunityToolkit.Mvvm.Input;
 using DentalClinicWPF.Data;
-using DentalClinicWPF.Models;
 using DentalClinicWPF.ViewModels.Base;
-using DentalClinicWPF.ViewModels.Patient.PatientDetail;
-using DentalClinicWPF.Views.Patient;
+
+using PatientModel = DentalClinicWPF.Models.Patient;
 
 namespace DentalClinicWPF.ViewModels.Patient
 {
-    public class PatientViewModel : BaseViewModel
+    public partial class PatientViewModel : BaseViewModel
     {
         private readonly DentalClinicContext _context;
-        private readonly Action<string, BaseViewModel> _openTabAction;
-        private readonly DispatcherTimer _searchTimer;
 
-        public ObservableCollection<Models.Patient> Patients { get; private set; }
+        public ObservableCollection<PatientModel> PatientsList { get; set; }
+        public ICollectionView FilteredPatients { get; set; }
 
-        private string _searchText;
-        public string SearchText
+        private string? _searchText;
+        public string? SearchText
         {
             get => _searchText;
             set
@@ -31,232 +28,129 @@ namespace DentalClinicWPF.ViewModels.Patient
                 if (_searchText != value)
                 {
                     _searchText = value;
-                    OnPropertyChanged();
-                    // Reiniciar el timer: si el usuario sigue escribiendo, no busca aún
-                    _searchTimer.Stop();
-                    _searchTimer.Start();
+                    OnPropertyChanged(nameof(SearchText));
+                    FilteredPatients?.Refresh();
                 }
             }
         }
 
-        private int _resultsCount;
-        public int ResultsCount
-        {
-            get => _resultsCount;
-            set { _resultsCount = value; OnPropertyChanged(); }
-        }
-
-        private string _resultsLabel;
-        public string ResultsLabel
-        {
-            get => _resultsLabel;
-            set { _resultsLabel = value; OnPropertyChanged(); }
-        }
-
-        private Models.Patient _selectedPatient;
-        public Models.Patient SelectedPatient
+        public string? ResultsLabel { get; set; }
+        
+        private PatientModel? _selectedPatient;
+        public PatientModel? SelectedPatient
         {
             get => _selectedPatient;
-            set
-            {
-                _selectedPatient = value;
-                OnPropertyChanged();
-                (OpenEditPatientCommand as RelayCommand<Models.Patient>)?.NotifyCanExecuteChanged();
-                (OpenPatientDetailCommand as RelayCommand<Models.Patient>)?.NotifyCanExecuteChanged();
-            }
+            set { _selectedPatient = value; OnPropertyChanged(nameof(SelectedPatient)); }
         }
 
-        public ObservableCollection<string> SortOptions { get; } = new ObservableCollection<string>
+        public PatientViewModel(DentalClinicContext context)
         {
-            "Nombre",
-            "Apellido",
-            "Fecha de Nacimiento"
-        };
+            _context = context;
+            LoadData();
+        }
 
-        private string _selectedSortOption;
-        public string SelectedSortOption
+        public PatientViewModel() : this(new DentalClinicContext()) { }
+        public PatientViewModel(DentalClinicContext context, object? parameter) : this(context) { }
+
+        private void LoadData()
         {
-            get => _selectedSortOption;
-            set
+            PatientsList = new ObservableCollection<PatientModel>();
+            
+            try
             {
-                if (_selectedSortOption != value)
+                using (var ctx = new DentalClinicContext())
                 {
-                    _selectedSortOption = value;
-                    OnPropertyChanged();
-                    SortPatients();
+                    var pacientes = ctx.Patient.ToList();
+                    foreach (var p in pacientes) PatientsList.Add(p);
                 }
             }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+
+            FilteredPatients = CollectionViewSource.GetDefaultView(PatientsList);
+            FilteredPatients.Filter = FilterPatients;
+            
+            ResultsLabel = $"Total: {PatientsList.Count} pacientes";
         }
 
-        public ICommand SortCommand { get; private set; }
-        public ICommand OpenAddPatientCommand { get; private set; }
-        public ICommand OpenEditPatientCommand { get; private set; }
-        public ICommand SearchCommand { get; private set; }
-        public ICommand ReloadCommand { get; private set; }
-        public ICommand OpenPatientDetailCommand { get; private set; }
-
-        public PatientViewModel(DentalClinicContext context, Action<string, BaseViewModel> openTabAction)
+        private bool FilterPatients(object item)
         {
-            _context = context ?? throw new ArgumentNullException(nameof(context));
-            _openTabAction = openTabAction ?? throw new ArgumentNullException(nameof(openTabAction));
-            Patients = new ObservableCollection<Models.Patient>();
-
-            // Timer para debounce de la búsqueda (300ms)
-            _searchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-            _searchTimer.Tick += (s, e) =>
+            if (string.IsNullOrWhiteSpace(SearchText)) return true;
+            if (item is PatientModel p)
             {
-                _searchTimer.Stop();
-                SearchPatients();
-            };
-
-            InitializeCommands();
-            LoadPatients();
-        }
-
-        private void InitializeCommands()
-        {
-            OpenAddPatientCommand = new RelayCommand(OpenAddPatient);
-            OpenEditPatientCommand = new RelayCommand<Models.Patient>(OpenEditPatientWithParam, p => p != null);
-            SearchCommand = new RelayCommand(SearchPatients);
-            ReloadCommand = new RelayCommand(ReloadAll);
-            OpenPatientDetailCommand = new RelayCommand<Models.Patient>(OpenPatientDetailWithParam, p => p != null);
-            SortCommand = new RelayCommand(SortPatients);
-        }
-
-        private void LoadPatients()
-        {
-            Patients.Clear();
-            var all = _context.Patient.ToList();
-            foreach (var patient in all)
-            {
-                Patients.Add(patient);
+                string text = SearchText.ToLower();
+                return (p.FirstName != null && p.FirstName.ToLower().Contains(text)) ||
+                       (p.LastName != null && p.LastName.ToLower().Contains(text));
             }
-            UpdateResultsLabel(all.Count, false);
+            return false;
         }
 
-        private void ReloadAll()
+        [RelayCommand]
+        private void Reload()
         {
-            // Limpia el texto de búsqueda sin disparar el timer
-            _searchTimer.Stop();
-            _searchText = string.Empty;
-            OnPropertyChanged(nameof(SearchText));
-            LoadPatients();
+            SearchText = string.Empty;
+            LoadData();
         }
 
-        private void SearchPatients()
-        {
-            if (string.IsNullOrWhiteSpace(SearchText))
-            {
-                LoadPatients();
-                return;
-            }
-
-            var term = SearchText.Trim().ToLower();
-
-            var filteredPatients = _context.Patient
-                .ToList()
-                .Where(p =>
-                    (p.FirstName?.ToLower().Contains(term) ?? false) ||
-                    (p.LastName?.ToLower().Contains(term) ?? false) ||
-                    (p.PhoneNumber?.ToLower().Contains(term) ?? false) ||
-                    (p.Email?.ToLower().Contains(term) ?? false))
-                .ToList();
-
-            Patients.Clear();
-            foreach (var patient in filteredPatients)
-            {
-                Patients.Add(patient);
-            }
-            UpdateResultsLabel(filteredPatients.Count, true);
-        }
-
-        private void UpdateResultsLabel(int count, bool filtered)
-        {
-            ResultsCount = count;
-            if (count == 0)
-                ResultsLabel = "Sin resultados";
-            else if (count == 1)
-                ResultsLabel = filtered ? "1 resultado" : "1 paciente";
-            else
-                ResultsLabel = filtered
-                    ? $"{count} resultados"
-                    : $"{count} pacientes";
-        }
-
-        private void SortPatients()
-        {
-            if (string.IsNullOrEmpty(SelectedSortOption) || Patients == null)
-                return;
-
-            var sorted = SelectedSortOption switch
-            {
-                "Nombre" => Patients.OrderBy(p => p.FirstName).ToList(),
-                "Apellido" => Patients.OrderBy(p => p.LastName).ToList(),
-                "Fecha de Nacimiento" => Patients.OrderBy(p => p.DateOfBirth).ToList(),
-                _ => Patients.ToList()
-            };
-
-            Patients.Clear();
-            foreach (var patient in sorted)
-            {
-                Patients.Add(patient);
-            }
-        }
-
+        [RelayCommand]
         private void OpenAddPatient()
         {
-            var addPatientWindow = new AddPatientWindow
+            try
             {
-                DataContext = new AddPatientViewModel(_context),
-                Owner = Application.Current.MainWindow
-            };
-
-            if (addPatientWindow.ShowDialog() == true)
+                var addWindow = new DentalClinicWPF.Views.Patient.AddPatientWindow();
+                addWindow.ShowDialog();
+                Reload();
+            }
+            catch (Exception ex)
             {
-                LoadPatients();
+                MessageBox.Show("Error al abrir ventana: " + ex.Message);
             }
         }
 
-        private void OpenEditPatientWithParam(Models.Patient patient)
+        [RelayCommand]
+        private void OpenEditPatient(PatientModel patient)
         {
             if (patient == null) return;
-            SelectedPatient = patient;
-            OpenEditPatient();
-        }
-
-        private void OpenEditPatient()
-        {
-            if (SelectedPatient == null) return;
-
-            var editPatientWindow = new EditPatientWindow
+            try
             {
-                DataContext = new EditPatientViewModel(_context, SelectedPatient, _openTabAction),
-                Owner = Application.Current.MainWindow
-            };
-
-            if (editPatientWindow.ShowDialog() == true)
+                var editWindow = new DentalClinicWPF.Views.Patient.EditPatientWindow(_context, patient);
+                editWindow.ShowDialog();
+                Reload();
+            }
+            catch (Exception ex)
             {
-                LoadPatients();
+                MessageBox.Show("Error al abrir ventana: " + ex.Message);
             }
         }
 
-        private void OpenPatientDetailWithParam(Models.Patient patient)
+        [RelayCommand]
+        private void OpenPatientDetail(PatientModel patient)
         {
             if (patient == null) return;
-            SelectedPatient = patient;
-            OpenPatientDetail();
+            try
+            {
+                // Ruta correcta para la ventana de detalle
+                var detailWindow = new DentalClinicWPF.Views.Patient.PatientDetail.PatientDetailView();
+                
+                // Si PatientDetailViewModel necesita contexto y paciente, lo asignamos aquí
+                detailWindow.DataContext = new DentalClinicWPF.ViewModels.Patient.PatientDetail.PatientDetailViewModel(_context, patient);
+                
+                // Lo metemos en una ventana (porque es un UserControl)
+                var window = new Window
+                {
+                    Title = "Detalle del Paciente",
+                    Content = detailWindow,
+                    Width = 950,
+                    Height = 750,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                    Background = System.Windows.Media.Brushes.White
+                };
+                
+                window.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al abrir detalle: " + ex.Message);
+            }
         }
-
-        private void OpenPatientDetail()
-        {
-            if (SelectedPatient == null) return;
-
-            var detailViewModel = new PatientDetailViewModel(_context, SelectedPatient);
-            _openTabAction.Invoke($"Patient: {SelectedPatient.FullName}", detailViewModel);
-        }
-
-        private bool CanEditPatient() => SelectedPatient != null;
-        private bool CanOpenPatientDetail() => SelectedPatient != null;
     }
 }
-

@@ -1,4 +1,5 @@
-﻿<Window Width="900" Height="700" x:Class="DentalClinicWPF.Views.TreatmentPlan.AddTreatmentPlanView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Nuevo Presupuesto" Background="#F8FAFC"    >
+﻿<Window Width="900" Height="700" x:Class="DentalClinicWPF.Views.TreatmentPlan.AddTreatmentPlanView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Nuevo Presupuesto" Background="#F8FAFC"    
+    xmlns:controls="clr-namespace:DentalClinicWPF.Controls">
     
   <Grid Margin="20">
     <Grid.RowDefinitions>
@@ -23,7 +24,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" Margin="0,0,15,0">
           <TextBlock Text="Tratamiento" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" Margin="0,0,0,4" />
-          <ComboBox ItemsSource="{Binding AvailableTreatments}" SelectedItem="{Binding SelectedTreatment}" DisplayMemberPath="DisplayInfo" Padding="8" FontSize="13" />
+          <controls:SearchableComboBox ItemsSource="{Binding AvailableTreatments}" SelectedItem="{Binding SelectedTreatment}" DisplayMemberPath="DisplayInfo" />
         </StackPanel>
         <StackPanel Grid.Column="1"  Margin="0,0,15,0">
           <TextBlock Text="Cantidad" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" Margin="0,0,0,4" />
@@ -64,7 +65,7 @@
       </Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="Odontólogo:" FontSize="13" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <ComboBox ItemsSource="{Binding AvailableDentists}" SelectedItem="{Binding SelectedDentist}" DisplayMemberPath="FullName"  Padding="6" />
+        <controls:SearchableComboBox ItemsSource="{Binding AvailableDentists}" SelectedItem="{Binding SelectedDentist}" DisplayMemberPath="FullName" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <TextBlock Text="Total:" FontSize="18" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -81,4 +82,5 @@
   </Grid>
     
 </Window>
+
 
